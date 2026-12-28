@@ -1,0 +1,535 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANTASY RPG 2D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#edf2ff;font-family:Arial,"Noto Sans JP",sans-serif;font-size:14px}
+header{background:#1b263a;padding:16px;text-align:center;border-bottom:1px solid #35435d}
+header h1{margin:0;font-size:22px;letter-spacing:2px}
+header small{color:#91a3c3}
+main{max-width:850px;margin:auto;padding:12px;padding-bottom:85px}
+.panel{background:#1b263a;border:1px solid #34435c;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 13px;color:#e8c978}
+h3{font-size:14px;margin:0 0 8px}
+p{line-height:1.6}
+.muted{color:#9aaac4;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:#26354d;border-radius:8px;padding:10px;text-align:center}
+.stat b{display:block;font-size:17px;margin-top:5px}
+.bar{height:9px;background:#34445d;border-radius:10px;overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:#55b5e8}
+button,select{background:#344967;color:white;border:1px solid #536988;border-radius:8px;padding:10px;cursor:pointer;font-size:13px}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#946e32;border-color:#c9a35b}
+button.danger{background:#773d4b}
+button.green{background:#27644e}
+button.full{width:100%;margin-top:8px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{flex:1;min-width:90px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#18243a;border-top:1px solid #40506b;display:flex;justify-content:center;z-index:5}
+.tabs button{flex:1;max-width:120px;border:0;border-radius:0;background:transparent;padding:12px 3px;color:#aab8ce;font-size:11px}
+.tabs button.active{color:#f5cf79;background:#293953}
+.page{display:none}.page.active{display:block}
+.item{background:#26354d;border-radius:9px;padding:11px;margin:7px 0}
+.item-head{display:flex;justify-content:space-between;gap:8px}
+.common{color:#c3cbd8}.uncommon{color:#64d49a}.rare{color:#60aaff}.epic{color:#c18aff}.legendary{color:#ffc44f}.mythic{color:#ff7777}.divine{color:#70e8e7}
+.enemy{text-align:center;padding:18px;background:#26354d;border-radius:10px;margin:10px 0}
+.enemy-icon{font-size:48px}
+.log{height:125px;overflow:auto;background:#101927;padding:9px;border-radius:8px;font-size:12px;color:#b9c9df}
+.log div{padding:3px 0;border-bottom:1px solid #25344b}
+input,select{max-width:100%}
+input[type=number]{width:65px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>FANTASY RPG</h1>
+<small>2D ADVENTURE PROJECT</small>
+</header>
+<main>
+<section class="panel">
+<div class="item-head">
+<div><b id="playerName">冒険者</b><div class="muted" id="levelText">Lv.1</div></div>
+<div style="text-align:right"><b id="gold">0 G</b><div id="gems" class="muted">0 Gems</div></div>
+</div>
+<div class="muted">経験値</div>
+<div class="bar"><span id="expBar"></span></div>
+<div class="muted" id="expText">0 / 100</div>
+<div class="stats" style="margin-top:12px">
+<div class="stat">HP<b id="hp">100</b></div>
+<div class="stat">攻撃力<b id="atk">10</b></div>
+<div class="stat">防御力<b id="def">5</b></div>
+</div>
+<div class="item-head" style="margin-top:12px">
+<span>⚡ スタミナ <b id="stamina">100/100</b></span>
+<span class="muted" id="staminaTimer"></span>
+</div>
+<div class="bar"><span id="staminaBar" style="background:#e6bd57"></span></div>
+</section>
+
+<section id="home" class="page active">
+<div class="panel">
+<h2>🏰 冒険者ギルド</h2>
+<p>冒険の準備を整えて、新たな世界へ旅立とう。</p>
+<div class="stats">
+<div class="stat">最高到達<b id="highestHome">1</b></div>
+<div class="stat">討伐数<b id="kills">0</b></div>
+<div class="stat">総戦力<b id="power">15</b></div>
+</div>
+<button class="primary full" onclick="go('adventure')">⚔ 冒険に出発する</button>
+</div>
+<div class="panel">
+<h2>📜 お知らせ</h2>
+<div id="notice">冒険の旅が始まった！</div>
+</div>
+</section>
+
+<section id="adventure" class="page">
+<div class="panel">
+<h2>⚔ ステージ攻略</h2>
+<div class="item-head"><b>現在の挑戦先</b><b id="stageText">Stage 1</b></div>
+<p class="muted">10ステージごとに強力なボスが出現する。</p>
+<select id="stageSelect" class="full" onchange="changeStage(this.value)"></select>
+<div class="enemy">
+<div class="enemy-icon" id="enemyIcon">👾</div>
+<h3 id="enemyName">スライム</h3>
+<div class="muted" id="enemyInfo">通常モンスター</div>
+<div class="muted">敵HP</div>
+<div class="bar"><span id="enemyBar" style="background:#e36b70;width:100%"></span></div>
+<b id="enemyHP">30 / 30</b>
+</div>
+<div class="actions">
+<button class="primary" id="battleBtn" onclick="toggleBattle()">戦闘開始</button>
+<button onclick="resetBattle()">敵をリセット</button>
+</div>
+<div class="muted" style="margin-top:10px" id="battleStatus">待機中</div>
+</div>
+<div class="panel">
+<h2>📜 戦闘ログ</h2>
+<div class="log" id="battleLog">冒険の準備は整った。</div>
+</div>
+</section>
+
+<section id="equipment" class="page">
+<div class="panel">
+<h2>🛡 装備</h2>
+<div class="stats">
+<div class="stat">装備数<b id="equipCount">0/8</b></div>
+<div class="stat">攻撃補正<b id="equipAtk">0</b></div>
+<div class="stat">防御補正<b id="equipDef">0</b></div>
+</div>
+<div id="equipList"></div>
+</div>
+<div class="panel">
+<h2>🎒 所持装備</h2>
+<div id="inventory"></div>
+</div>
+</section>
+
+<section id="skills" class="page">
+<div class="panel">
+<h2>✨ スキル</h2>
+<p class="muted">スキルポイントを使って能力を強化しよう。</p>
+<div>未使用ポイント：<b id="skillPoints">0</b></div>
+<div id="skillList"></div>
+<button class="danger full" onclick="resetSkills()">スキルリセット（100 G）</button>
+</div>
+</section>
+
+<section id="items" class="page">
+<div class="panel">
+<h2>🎒 アイテム</h2>
+<div id="itemList"></div>
+</div>
+</section>
+
+<section id="gacha" class="page">
+<div class="panel">
+<h2>🎰 装備ガチャ</h2>
+<p>ジェムを使って新しい装備を獲得しよう。</p>
+<div class="stat">所持ジェム<b id="gachaGems">0</b></div>
+<button class="primary full" onclick="gacha(1)">1回引く（100 Gems）</button>
+<button class="full" onclick="gacha(10)">10回引く（1000 Gems）</button>
+</div>
+</section>
+
+<section id="shop" class="page">
+<div class="panel">
+<h2>🏪 ショップ</h2>
+<div class="item">
+<h3>スタミナ回復薬</h3>
+<p>スタミナを30回復する。</p>
+<button onclick="buy('potion')">購入 100 G</button>
+</div>
+<div class="item">
+<h3>ジェム購入</h3>
+<p>ゲーム内ゴールドでジェムを交換。</p>
+<button onclick="buy('gem')">100 G → 10 Gems</button>
+</div>
+<div class="item">
+<h3>強化素材</h3>
+<p>装備強化素材を10個獲得。</p>
+<button onclick="buy('material')">購入 150 G</button>
+</div>
+</div>
+</section>
+
+<section id="quests" class="page">
+<div class="panel">
+<h2>📜 デイリークエスト</h2>
+<div id="questList"></div>
+</div>
+<div class="panel">
+<h2>🏆 実績</h2>
+<div id="achievementList"></div>
+</div>
+</section>
+</main>
+
+<nav class="tabs">
+<button class="active" onclick="go('home',this)">🏠<br>ホーム</button>
+<button onclick="go('adventure',this)">⚔<br>冒険</button>
+<button onclick="go('equipment',this)">🛡<br>装備</button>
+<button onclick="go('skills',this)">✨<br>スキル</button>
+<button onclick="go('items',this)">🎒<br>所持品</button>
+<button onclick="go('gacha',this)">🎰<br>ガチャ</button>
+<button onclick="go('shop',this)">🏪<br>ショップ</button>
+<button onclick="go('quests',this)">🏆<br>その他</button>
+</nav>
+
+<script>
+const KEY="fantasyRpg2DSave";
+const slots=["武器","頭","胴","手","脚","足","装飾品1","装飾品2"];
+const rarities=[
+{name:"コモン",cls:"common",rate:45,mult:1},
+{name:"アンコモン",cls:"uncommon",rate:25,mult:1.5},
+{name:"レア",cls:"rare",rate:15,mult:2},
+{name:"エピック",cls:"epic",rate:8,mult:3},
+{name:"レジェンド",cls:"legendary",rate:5,mult:5},
+{name:"ミシック",cls:"mythic",rate:1.8,mult:8},
+{name:"ディヴァイン",cls:"divine",rate:.2,mult:12}
+];
+let data={
+level:1,exp:0,gold:500,gems:500,stage:1,highest:1,
+stamina:100,lastStamina:Date.now(),kills:0,
+material:10,potions:2,skillPoints:0,
+skills:{power:0,guard:0,vitality:0},
+equipment:{},inventory:[],quests:{kills:0,claims:[]},
+achievements:{},battle:false
+};
+let enemy=null, battleInterval=null, logs=[];
+function load(){
+try{
+let s=JSON.parse(localStorage.getItem(KEY));
+if(s)data={...data,...s,skills:{...data.skills,...s.skills},equipment:{...data.equipment,...s.equipment},quests:{...data.quests,...s.quests},achievements:{...data.achievements,...s.achievements}};
+}catch(e){}
+recoverStamina();
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function recoverStamina(){
+let now=Date.now();
+let elapsed=Math.floor((now-data.lastStamina)/300000);
+if(elapsed>0){data.stamina=Math.min(100,data.stamina+elapsed);data.lastStamina+=elapsed*300000;}
+if(data.stamina>=100)data.lastStamina=now;
+}
+function go(id,btn){
+document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+if(btn)btn.classList.add("active");
+else document.querySelectorAll(".tabs button").forEach(x=>{if(x.getAttribute("onclick").includes("'"+id+"'"))x.classList.add("active")});
+render();
+}
+function stats(){
+let ea=0,ed=0,eh=0;
+Object.values(data.equipment).forEach(x=>{if(x){ea+=x.atk;ed+=x.def;eh+=x.hp}});
+return {
+atk:10+data.level*2+ea+data.skills.power*5,
+def:5+data.level+ed+data.skills.guard*3,
+hp:100+data.level*10+eh+data.skills.vitality*20
+};
+}
+function render(){
+recoverStamina();
+let s=stats();
+document.getElementById("levelText").textContent="Lv."+data.level;
+document.getElementById("gold").textContent=data.gold+" G";
+document.getElementById("gems").textContent=data.gems+" Gems";
+document.getElementById("hp").textContent=s.hp;
+document.getElementById("atk").textContent=s.atk;
+document.getElementById("def").textContent=s.def;
+document.getElementById("power").textContent=s.atk+s.def;
+document.getElementById("expText").textContent=data.exp+" / "+(data.level*100);
+document.getElementById("expBar").style.width=(data.exp/(data.level*100)*100)+"%";
+document.getElementById("stamina").textContent=data.stamina+"/100";
+document.getElementById("staminaBar").style.width=data.stamina+"%";
+document.getElementById("staminaTimer").textContent=data.stamina>=100?"MAX":Math.ceil((300000-(Date.now()-data.lastStamina))/1000)+"秒で回復";
+document.getElementById("highestHome").textContent=data.highest;
+document.getElementById("kills").textContent=data.kills;
+document.getElementById("gachaGems").textContent=data.gems;
+document.getElementById("skillPoints").textContent=data.skillPoints;
+document.getElementById("equipCount").textContent=Object.values(data.equipment).filter(Boolean).length+"/8";
+document.getElementById("equipAtk").textContent=Object.values(data.equipment).reduce((a,x)=>a+(x?.atk||0),0);
+document.getElementById("equipDef").textContent=Object.values(data.equipment).reduce((a,x)=>a+(x?.def||0),0);
+renderEquipment();renderItems();renderSkills();renderQuests();renderStageSelect();
+if(!enemy)makeEnemy();
+renderEnemy();
+save();
+}
+function renderStageSelect(){
+let el=document.getElementById("stageSelect"),old=Number(el.value)||data.stage;
+el.innerHTML="";
+for(let i=1;i<=data.highest;i++){
+let o=document.createElement("option");o.value=i;o.textContent="Stage "+i+(i%10===0?"（BOSS）":"");
+el.appendChild(o);
+}
+el.value=Math.min(old,data.highest);
+}
+function changeStage(v){
+if(data.battle)stopBattle();
+data.stage=Number(v);makeEnemy();render();log("Stage "+data.stage+" に移動した。");
+}
+function makeEnemy(){
+let boss=data.stage%10===0;
+let n=data.stage;
+enemy={
+name:boss?"フロアボス "+Math.floor(n/10):["スライム","ゴブリン","コウモリ","スケルトン","オーク"][n%5],
+icon:boss?"🐉":["🟢","👺","🦇","💀","👹"][n%5],
+max:Math.floor((30+n*15)*(boss?5:1)),
+hp:Math.floor((30+n*15)*(boss?5:1)),
+atk:Math.floor(5+n*2+(boss?n*2:0)),boss
+};
+}
+function renderEnemy(){
+if(!enemy)return;
+document.getElementById("stageText").textContent="Stage "+data.stage;
+document.getElementById("enemyIcon").textContent=enemy.icon;
+document.getElementById("enemyName").textContent=enemy.name;
+document.getElementById("enemyInfo").textContent=enemy.boss?"BOSS MONSTER":"通常モンスター";
+document.getElementById("enemyHP").textContent=Math.max(0,enemy.hp)+" / "+enemy.max;
+document.getElementById("enemyBar").style.width=Math.max(0,enemy.hp/enemy.max*100)+"%";
+document.getElementById("battleBtn").textContent=data.battle?"戦闘停止":"戦闘開始";
+}
+function log(t){
+logs.unshift(t);logs=logs.slice(0,50);
+document.getElementById("battleLog").innerHTML=logs.map(x=>"<div>"+x+"</div>").join("");
+}
+function toggleBattle(){data.battle?stopBattle():startBattle()}
+function startBattle(){
+let cost=data.stage%10===0?15:5;
+if(data.stamina<cost){alert("スタミナが足りない！");return}
+data.battle=true;
+document.getElementById("battleStatus").textContent="自動戦闘中";
+renderEnemy();
+battleInterval=setInterval(battleTick,1000);
+battleTick();
+}
+function stopBattle(){
+data.battle=false;clearInterval(battleInterval);battleInterval=null;
+document.getElementById("battleStatus").textContent="戦闘停止中";
+renderEnemy();save();
+}
+function battleTick(){
+if(!data.battle)return;
+let cost=data.stage%10===0?15:5;
+if(data.stamina<cost){stopBattle();log("スタミナ切れ。周回を停止した。");return}
+let s=stats();
+enemy.hp-=s.atk;
+if(enemy.hp>0){
+log("あなたの攻撃！ "+s.atk+" ダメージ！");
+enemyDamage();
+}else{
+log(enemy.name+"を討伐！");
+winBattle();
+}
+renderEnemy();render();
+}
+function enemyDamage(){
+let s=stats();
+let damage=Math.max(1,enemy.atk-s.def);
+let hp=Math.max(1,s.hp-damage);
+log("敵の攻撃！ "+damage+" ダメージ！");
+if(hp<=1){log("HPが限界だ！戦闘を停止した。");stopBattle()}
+}
+function winBattle(){
+let cost=enemy.boss?15:5;
+data.stamina=Math.max(0,data.stamina-cost);
+data.lastStamina=Date.now();
+data.kills++;data.quests.kills++;
+data.gold+=enemy.boss?100+data.stage*10:20+data.stage*2;
+gainExp(enemy.boss?100+data.stage*5:20+data.stage*2);
+if(enemy.boss){data.gems+=30;log("ボス討伐報酬：ジェム30個！")}
+if(Math.random()<.12)dropEquipment();
+data.highest=Math.max(data.highest,data.stage+1);
+data.stage++;
+if(data.stage>data.highest)data.highest=data.stage;
+makeEnemy();save();
+}
+function gainExp(n){
+data.exp+=n;
+while(data.exp>=data.level*100){
+data.exp-=data.level*100;data.level++;data.skillPoints++;
+log("レベルアップ！ Lv."+data.level);
+}
+}
+function resetBattle(){if(data.battle)stopBattle();makeEnemy();renderEnemy()}
+function rollRarity(){
+let r=Math.random()*100,total=0;
+for(let x of rarities){total+=x.rate;if(r<total)return x}
+return rarities[0];
+}
+function newGear(){
+let r=rollRarity(),slot=slots[Math.floor(Math.random()*slots.length)];
+let base=data.stage+data.level*2;
+return {id:Date.now()+Math.random(),name:r.name+" "+slot,slot,rarity:r.name,cls:r.cls,
+atk:Math.floor(base*r.mult*(slot==="武器"?2:.4)),
+def:Math.floor(base*r.mult*(slot==="武器"?.2:.6)),
+hp:Math.floor(base*r.mult*2),level:0,locked:false};
+}
+function dropEquipment(){
+let x=newGear();data.inventory.push(x);log("装備ドロップ："+x.name);
+}
+function gacha(count){
+let cost=count*100;
+if(data.gems<cost){alert("ジェムが足りません");return}
+data.gems-=cost;
+for(let i=0;i<count;i++){let x=newGear();data.inventory.push(x)}
+render();alert(count+"個の装備を獲得した！");
+}
+function equip(id){
+let x=data.inventory.find(a=>String(a.id)===String(id));if(!x)return;
+let old=data.equipment[x.slot];
+if(old)data.inventory.push(old);
+data.equipment[x.slot]=x;
+data.inventory=data.inventory.filter(a=>String(a.id)!==String(id));
+render();
+}
+function renderEquipment(){
+let el=document.getElementById("equipList");el.innerHTML="";
+slots.forEach(slot=>{
+let x=data.equipment[slot];
+let d=document.createElement("div");d.className="item";
+d.innerHTML="<b>"+slot+"</b><br>"+(x?'<span class="'+x.cls+'">'+x.name+'</span><br>ATK '+x.atk+' / DEF '+x.def+' / HP '+x.hp:"未装備");
+if(x){
+let b=document.createElement("button");b.textContent="外す";b.onclick=()=>{data.inventory.push(x);delete data.equipment[slot];render()};d.appendChild(b);
+}
+el.appendChild(d);
+});
+let inv=document.getElementById("inventory");inv.innerHTML="";
+if(!data.inventory.length){inv.textContent="装備を持っていません";return}
+data.inventory.forEach(x=>{
+let d=document.createElement("div");d.className="item";
+let h=document.createElement("div");h.className="item-head";
+let name=document.createElement("b");name.className=x.cls;name.textContent=x.name;
+let lock=document.createElement("button");lock.textContent=x.locked?"🔒":"🔓";lock.onclick=()=>{x.locked=!x.locked;render()};
+h.append(name,lock);d.appendChild(h);
+let p=document.createElement("p");p.textContent="ATK "+x.atk+" / DEF "+x.def+" / HP "+x.hp;d.appendChild(p);
+let a=document.createElement("div");a.className="actions";
+a.append(button("装備",()=>equip(x.id)));
+a.append(button("強化",()=>enhance(x.id)));
+a.append(button("売却",()=>sell(x.id)));
+a.append(button("分解",()=>dismantle(x.id)));
+d.appendChild(a);inv.appendChild(d);
+});
+}
+function button(t,fn){let b=document.createElement("button");b.textContent=t;b.onclick=fn;return b}
+function enhance(id){
+let x=data.inventory.find(a=>String(a.id)===String(id));
+if(!x||data.material<1)return alert("強化素材が足りません");
+let cost=50*(x.level+1);
+if(data.gold<cost)return alert("ゴールドが足りません");
+data.gold-=cost;data.material--;x.level++;
+x.atk+=2;x.def+=1;x.hp+=5;
+x.name=x.name.replace(/ \+\d+$/,"")+" +"+x.level;
+render();
+}
+function sell(id){
+let x=data.inventory.find(a=>String(a.id)===String(id));
+if(!x||x.locked)return alert("ロック中の装備は売却できません");
+data.gold+=20+x.atk*3+x.def*2;
+data.inventory=data.inventory.filter(a=>String(a.id)!==String(id));render();
+}
+function dismantle(id){
+let x=data.inventory.find(a=>String(a.id)===String(id));
+if(!x||x.locked)return alert("ロック中の装備は分解できません");
+data.material+=1+Math.floor(x.level/2);
+data.inventory=data.inventory.filter(a=>String(a.id)!==String(id));render();
+}
+function renderSkills(){
+let names={power:"攻撃力強化",guard:"防御力強化",vitality:"最大HP強化"};
+let el=document.getElementById("skillList");el.innerHTML="";
+Object.keys(names).forEach(k=>{
+let d=document.createElement("div");d.className="item";
+d.innerHTML="<b>"+names[k]+"</b><p>レベル："+data.skills[k]+"</p>";
+d.appendChild(button("習得・強化（1ポイント）",()=>{
+if(data.skillPoints<1)return alert("ポイント不足");
+data.skillPoints--;data.skills[k]++;render();
+}));el.appendChild(d);
+});
+}
+function resetSkills(){
+if(data.gold<100)return alert("ゴールド不足");
+if(!confirm("スキルをリセットしますか？"))return;
+data.gold-=100;data.skillPoints+=Object.values(data.skills).reduce((a,b)=>a+b,0);
+data.skills={power:0,guard:0,vitality:0};render();
+}
+function renderItems(){
+document.getElementById("itemList").innerHTML=
+'<div class="item">🧪 回復薬：'+data.potions+'個 <button onclick="usePotion()">使用</button></div>'+
+'<div class="item">🔨 強化素材：'+data.material+'個</div>'+
+'<div class="item">💎 ジェム：'+data.gems+'個</div>';
+}
+function usePotion(){
+if(data.potions<1)return alert("回復薬がありません");
+data.potions--;data.stamina=Math.min(100,data.stamina+30);render();
+}
+function buy(type){
+if(type==="potion"&&data.gold>=100){data.gold-=100;data.potions++}
+else if(type==="gem"&&data.gold>=100){data.gold-=100;data.gems+=10}
+else if(type==="material"&&data.gold>=150){data.gold-=150;data.material+=10}
+else return alert("ゴールドが足りません");
+render();
+}
+function renderQuests(){
+let el=document.getElementById("questList");
+let claimed=data.quests.claims.includes("kills");
+el.innerHTML='<div class="item">モンスターを10体討伐：'+Math.min(data.quests.kills,10)+'/10<br>'+
+(claimed?"達成済み":'<button '+(data.quests.kills>=10?'':'disabled')+' onclick="claimQuest()">報酬：100 G・20 Gems</button>')+'</div>';
+let ach=[
+["level","レベル10到達",data.level>=10],
+["kill","モンスター100体討伐",data.kills>=100],
+["stage","Stage 20到達",data.highest>=20]
+];
+document.getElementById("achievementList").innerHTML=ach.map(a=>
+'<div class="item">'+a[1]+'：'+(data.achievements[a[0]]?"🏆 獲得済み":a[2]?'<button onclick="claimAchievement(\''+a[0]+'\')">報酬を受け取る</button>':"未達成")+'</div>'
+).join("");
+}
+function claimQuest(){
+if(data.quests.kills<10||data.quests.claims.includes("kills"))return;
+data.quests.claims.push("kills");data.gold+=100;data.gems+=20;render();
+}
+function claimAchievement(k){
+if(data.achievements[k])return;
+data.achievements[k]=true;data.gems+=50;render();
+}
+function tick(){
+recoverStamina();renderHeader();
+}
+function renderHeader(){
+let remain=data.stamina>=100?0:Math.max(0,300000-(Date.now()-data.lastStamina));
+document.getElementById("staminaTimer").textContent=data.stamina>=100?"MAX":Math.ceil(remain/1000)+"秒で回復";
+document.getElementById("stamina").textContent=data.stamina+"/100";
+document.getElementById("staminaBar").style.width=data.stamina+"%";
+save();
+}
+load();render();setInterval(tick,1000);
+window.addEventListener("beforeunload",save);
+</script>
+</body>
+</html>
